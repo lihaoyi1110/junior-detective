@@ -34,6 +34,8 @@ const fnDir = path.join(OUT, 'functions', 'api');
 fs.mkdirSync(fnDir, { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'cloudflare', 'judge.js'), path.join(fnDir, 'judge.js'));
 fs.copyFileSync(path.join(ROOT, 'cloudflare', 'stt.js'), path.join(fnDir, 'stt.js'));
+fs.copyFileSync(path.join(ROOT, 'cloudflare', 'model-config.js'), path.join(fnDir, 'model-config.js'));
+fs.copyFileSync(path.join(ROOT, 'cloudflare', 'model-test.js'), path.join(fnDir, 'model-test.js'));
 
 /* Service Worker 的缓存名带上构建时间：每次部署自动换新缓存，避免旧文件残留 */
 const swPath = path.join(OUT, 'sw.js');

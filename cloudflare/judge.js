@@ -11,6 +11,8 @@
      LLM_API_KEY  必填
      LLM_BASE_URL 选填，默认 https://api.deepseek.com/v1
      LLM_MODEL    选填，默认 deepseek-chat
+
+   家长配置接口走 /api/model-config 和 /api/model-test（独立 Function 文件）。
    ========================================================== */
 
 const SYSTEM = `你是「少年侦探社」里的搭档华生，陪一个中国小学高年级的孩子破数学案。
@@ -198,45 +200,13 @@ async function callModel(payload, cfg) {
   throw lastErr || new Error('模型返回不可用');
 }
 
-/* 测试连接：家长想在保存前先跑一次 ping */
-async function testConnection(reqConfig, env) {
-  const cfg = resolveConfig(reqConfig, env);
-  if (!cfg.key) return { ok: false, error: '还没有填写 API Key' };
-  const t0 = Date.now();
-  try {
-    const data = await postChat(cfg.base + '/chat/completions', {
-      model: cfg.model,
-      temperature: 0.2,
-      max_tokens: 16,
-      messages: [{ role: 'system', content: '你是一个简洁的助手，只回一个词。' },
-                 { role: 'user', content: '回复"在线"两个字。' }]
-    }, cfg.key);
-    const reply = String((((data.choices || [])[0] || {}).message || {}).content || '').trim().slice(0, 20);
-    return { ok: true, model: cfg.model, base: cfg.base, ms: Date.now() - t0, reply };
-  } catch (e) {
-    return { ok: false, error: String(e.message || e) };
-  }
-}
-
 export async function onRequestOptions() {
   return new Response(null, { status: 204, headers: CORS });
 }
 
+/* GET /api/judge 当作健康检查：告诉前端部署端默认模型是否已配置 */
 export async function onRequestGet(context) {
   const env = context.env || {};
-  const url = new URL(context.request.url);
-  const path = url.pathname.replace(/\/+$/, '');
-
-  if (path.endsWith('/api/model-config')) {
-    /* 服务器环境变量的公开视图（Key 不回传），供家长判断要不要自己填 */
-    return json({
-      base: env.LLM_BASE_URL || 'https://api.deepseek.com/v1',
-      model: env.LLM_MODEL || 'deepseek-chat',
-      configured: !!env.LLM_API_KEY,
-      source: 'server'
-    });
-  }
-  /* GET /api/judge 当作健康检查 */
   return json({
     ok: !!env.LLM_API_KEY,
     model: env.LLM_MODEL || 'deepseek-chat',
@@ -246,34 +216,13 @@ export async function onRequestGet(context) {
 
 export async function onRequestPost(context) {
   const env = context.env || {};
-  const url = new URL(context.request.url);
-  const path = url.pathname.replace(/\/+$/, '');
-
   let payload;
   try {
     payload = await context.request.json();
   } catch (e) {
     return json({ error: '请求体不是 JSON' }, 400);
   }
-  if (!payload) payload = {};
-
-  /* POST /api/model-test：家长的「测试连接」按钮 */
-  if (path.endsWith('/api/model-test')) {
-    return json(await testConnection(payload, env));
-  }
-  /* POST /api/model-config 在 Pages 上不落库，直接回显；
-     家长配置统一走浏览器 localStorage */
-  if (path.endsWith('/api/model-config')) {
-    const r = payload || {};
-    const base = String(r.base || '').trim();
-    const model = String(r.model || '').trim();
-    if (base && !/^https?:\/\//.test(base)) return json({ error: '接口地址需以 http(s):// 开头' }, 400);
-    if (base) await testConnection({ base, model, key: r.key }, env);
-    return json({ ok: true, message: '已保存到浏览器本地（家长端专属）' });
-  }
-
-  /* POST /api/judge — 核心判分 */
-  if (typeof payload.answer !== 'string') return json({ error: '缺少 answer' }, 400);
+  if (!payload || typeof payload.answer !== 'string') return json({ error: '缺少 answer' }, 400);
   if (payload.answer.length > 500) payload.answer = payload.answer.slice(0, 500);
 
   const cfg = resolveConfig(payload.config, env);
