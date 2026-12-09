@@ -2458,6 +2458,23 @@ html[data-theme="dark"] .stem-box{
 .scan-wait{padding:28px 10px; text-align:center}
 .scan-wait p{font-size:13px; color:var(--ink-2,#4E4A3F); margin:10px 0 0}
 
+/* 拆解结果预览：先让家长看一眼思路对不对，再让孩子开始 */
+.scan-meta{display:flex; flex-wrap:wrap; margin:0 0 10px}
+.scan-meta .mini{font-size:11px; padding:2px 8px; margin:0 6px 6px 0;
+  border:1px solid var(--line,rgba(32,32,27,.16)); color:var(--ink-2,#4E4A3F)}
+.scan-steps{margin:0; padding:0; list-style:none}
+.scan-steps li{
+  display:flex; align-items:flex-start; gap:8px;
+  padding:9px 0; border-bottom:1px dashed var(--line-soft,rgba(32,32,27,.08));
+  font-size:12.8px; line-height:1.7; color:var(--ink-2,#4E4A3F);
+}
+.scan-steps li:last-child{border-bottom:none}
+.scan-steps li .mono{
+  flex:none; width:18px; height:18px; display:flex; align-items:center; justify-content:center;
+  font-size:10.5px; color:var(--brass,#B98B3C);
+  border:1px solid rgba(185,139,60,.45); margin-top:1px;
+}
+
 @media (max-width:520px){
   .scanye{align-items:flex-end; padding:0}
   .scansheet{

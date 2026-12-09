@@ -114,6 +114,37 @@
       return;
     }
 
+    if (state.preview){
+      const c = state.preview;
+      body.innerHTML = '<div class="scan-tip">这道题考的是：<b>' + esc(c.concept) + '</b></div>'
+        + '<div class="scan-meta"><span class="mini">' + esc(c.type) + '</span>'
+        + '<span class="mini">' + esc(c.grade) + '</span>'
+        + '<span class="mini">L' + c.level + '</span>'
+        + '<span class="mini">' + c.steps.length + ' 问</span></div>'
+        + '<ol class="scan-steps">'
+        + c.steps.map((s, i) => '<li><span class="mono">' + (i + 1) + '</span>'
+            + '<span>' + esc(s.q) + '</span></li>').join('')
+        + '</ol>'
+        + (state.err ? '<div class="scan-err">' + esc(state.err) + '</div>' : '')
+        + '<div class="scan-acts">'
+        + '<button class="btn ghost" data-again>重拍 / 换一道</button>'
+        + '<button class="btn" data-start>开始答题 →</button>'
+        + '</div>'
+        + '<p class="scan-foot">如果上面这步问得不对，先换一张或改题目文字重来，别让孩子按错的思路走。</p>';
+      body.querySelector('[data-again]').onclick = () => { state = {}; paint(); };
+      body.querySelector('[data-start]').onclick = () => {
+        const cc = state.preview;
+        try{
+          saveCase(cc);
+          window.CASES.push(cc);
+        }catch(e){}
+        close();
+        if (window.UI && UI.toast) UI.toast('案卷生成好了，开始吧');
+        window.CaseView.openDynamic(cc);
+      };
+      return;
+    }
+
     if (state.text != null){
       /* 第二步：认完字，允许改，再拆解 */
       body.innerHTML = '<div class="scan-tip">认出来的题是这样，有错字可以直接改：</div>'
@@ -223,28 +254,32 @@
         grade: d.grade || '四年级',
         minutes: d.minutes || 6,
         title: d.title || '拍照题',
+        concept: d.concept || '',
         stem: text,
-        tags: ['拍照题'],
+        /* 第一个 tag 会出现在开场白「关键线索是__」，必须是有意义的考点 */
+        tags: (d.tags && d.tags.length) ? d.tags : [d.type || '综合'],
         independentSay: ['这题是他自己拍的，从头推完了一遍。', '可以再问他：换个条件会不会变。'],
         steps: (d.steps || []).map(s => ({
           q: s.q,
           dim: s.dim,
           probe: s.probe,
           expect: s.expect,
+          partial: s.partial || [],
           confuse: s.confuse || [],
-          tag: s.tag
+          idk: s.idk || '',
+          retry: s.retry || '',
+          hint: s.hint || '',
+          l4: s.l4 || '',
+          tag: s.tag || '审题',
+          say: s.say || ''
         }))
       };
       if (!c.steps.length) throw new Error('没拆出步骤，换张更清楚的照片试试');
-      saveCase(c);
-      window.CASES.push(c);
-      close();
-      if (window.UI && UI.toast) UI.toast('案卷生成好了，开始吧');
-      window.CaseView.openDynamic(c);
+      state = { preview: c };
     }catch(e){
       state = { dataUrl: img, text: text, err: e.message || '拆解失败' };
-      paint();
     }
+    paint();
   }
 
   function esc(s){
