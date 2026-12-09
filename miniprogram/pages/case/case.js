@@ -160,6 +160,7 @@ Page({
         tag: step.tag
       },
       next: nx ? nx.q : '',
+      attempt: (V.fails || 0) + (V.partials || 0) + 1,
       history: V.msgs.filter(m => !m.typing).slice(-7, -1).map(m => ({ who: m.who, text: plain(m.text) })),
       answer: text
     };

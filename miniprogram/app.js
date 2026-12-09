@@ -1,23 +1,16 @@
-/* 少年侦探社 · 小程序入口 */
+/* ==========================================================
+   少年侦探社 · 小程序入口
+   不依赖云开发：所有 AI 调用直接走 Cloudflare Pages HTTPS 接口。
+   这里只做最基础的环境检查，失败不影响后续页面渲染。
+   ========================================================== */
 App({
   globalData: {
-    cloudReady: false,
     launchError: ''
   },
 
   onLaunch() {
-    if (!wx.cloud) {
-      this.globalData.launchError = '当前基础库不支持云开发，判分将使用本地规则';
-      return;
-    }
-    try {
-      wx.cloud.init({
-        env: wx.cloud.DYNAMIC_CURRENT_ENV,
-        traceUser: true
-      });
-      this.globalData.cloudReady = true;
-    } catch (e) {
-      this.globalData.launchError = '云开发未初始化：' + (e.message || e);
-    }
+    /* 没有需要全局初始化的东西了。
+       判分与语音识别都通过 utils/model.js 的 wx.request 调 Pages Functions，
+       家长配置存在本机 wx.setStorageSync，不上服务器。 */
   }
 });

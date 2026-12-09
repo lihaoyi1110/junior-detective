@@ -119,13 +119,22 @@ wrangler pages deploy . --project-name junior-detective --commit-dirty=true
 
 ## 微信小程序版
 
-`miniprogram/` 是同一套题库与交互的小程序实现，用微信开发者工具导入仓库根目录即可（`project.config.json` 已指向 `miniprogram/` 与 `cloudfunctions/`）。
+`miniprogram/` 是同一套题库与交互的小程序实现，**不依赖云开发**：所有 AI 调用通过 `wx.request` 直接打 Cloudflare Pages 的 `/api/judge`、`/api/stt`、`/api/model-config`、`/api/model-test`，与网页版共用同一组后端。家长 Key 存在 `wx.setStorageSync`，只在这台手机，不上服务器。
 
-1. 开通云开发，创建环境。
-2. 在云开发控制台新建集合 `model_config`（仅云函数可写），或给云函数配置环境变量 `DEEPSEEK_KEY`、`DEEPSEEK_BASE`、`DEEPSEEK_MODEL`。
-3. 上传并部署 `cloudfunctions/judge`，在小程序「我的 → 模型设置」里填接口地址与 Key 后测试连接。
+### 体验版（15 人内免费分享）
 
-Key 存在云数据库（按 openid 隔离）或云函数环境变量中，客户端只能拿到掩码。
+1. 注册个人小程序（[mp.weixin.qq.com](https://mp.weixin.qq.com)，免费，需身份证 + 微信扫码）。
+2. 把 AppID 填进 `project.config.json` 的 `appid` 字段。
+3. 微信开发者工具右上角「上传」→ 填版本号。
+4. mp 后台「开发管理 → 开发设置 → 服务器域名」，`request 合法域名` 加 `https://junior-detective.pages.dev`（每月限改 5 次）。
+5. 「版本管理」把刚上传的版本「选为体验版」，得到体验版二维码。
+6. 「成员管理 → 体验成员」添加对方微信号（上限 15 人），对方确认后即可扫码使用。
+
+体验版不需要发布审核，随时可以替换新版本，体验者扫码看到的就是最新。
+
+### 网页版 & 小程序共存
+
+两套前端互不干扰，共用 `prototype/data*.js` 同一份题库（小程序里为 `miniprogram/model/cases.js`）和同一组 Pages Functions。改一边不影响另一边。
 
 ## 判分接口
 

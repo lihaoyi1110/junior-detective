@@ -1,90 +1,123 @@
 /* ==========================================================
    模型接入层（小程序）
-   客户端不持有任何密钥：只调用云函数 judge，
-   Key 与模型地址保存在云函数环境变量或云数据库（按 openid）。
-   云函数不可用时静默降级到本地规则。
+   不再依赖云开发，直接调 Cloudflare Pages 的 HTTPS 接口：
+     POST /api/judge        判分
+     GET  /api/model-config 部署端默认 base / model / configured（不含 Key）
+     POST /api/model-test   测试家长填的 Key 是否可用
+
+   家长的 Key 只存本机 wx.setStorageSync（等价于 localStorage），
+   每次请求附带在 config 字段，服务器优先用它，没填则用部署端默认 Key。
+
+   网络失败时返回 null，让上层（case.js）退化为本地规则引擎。
    ========================================================== */
+
+const API_BASE = 'https://junior-detective.pages.dev';
+const LS_PARENT = 'detective_model_parent';
 const TIMEOUT = 12000;
 
-/* 云开发是否真的可用：初始化失败时不再逐次尝试，避免每次答错都等超时 */
-function ready() {
-  if (!wx.cloud) return false;
+function readParent() {
+  try { return wx.getStorageSync(LS_PARENT) || null; } catch (e) { return null; }
+}
+function writeParent(o) {
   try {
-    const app = typeof getApp === 'function' ? getApp() : null;
-    if (app && app.globalData && app.globalData.cloudReady === false) return false;
-  } catch (e) { /* 取不到 app 时按可用处理 */ }
-  return true;
+    if (!o) wx.removeStorageSync(LS_PARENT);
+    else wx.setStorageSync(LS_PARENT, o);
+  } catch (e) { /* 存不进去时静默失败 */ }
 }
 
-function call(data, timeout) {
+/* 通用请求：带超时，失败 reject，让上层决定怎么降级 */
+function request(path, data, timeout, method) {
   return new Promise((resolve, reject) => {
-    if (!ready()) { reject(new Error('云开发不可用')); return; }
     let done = false;
     const timer = setTimeout(() => {
       if (done) return;
       done = true;
-      reject(new Error('超时'));
+      reject(new Error('请求超时'));
     }, timeout || TIMEOUT);
 
-    wx.cloud.callFunction({
-      name: 'judge',
-      data,
+    wx.request({
+      url: API_BASE + path,
+      method: method || 'POST',
+      data: data || {},
+      header: { 'Content-Type': 'application/json' },
       success(res) {
         if (done) return;
         done = true;
         clearTimeout(timer);
-        resolve(res.result || {});
+        if (res.statusCode >= 200 && res.statusCode < 300) resolve(res.data);
+        else reject(new Error((res.data && res.data.error) || ('HTTP ' + res.statusCode)));
       },
       fail(err) {
         if (done) return;
         done = true;
         clearTimeout(timer);
-        reject(err);
+        reject(new Error(err.errMsg || '网络错误'));
       }
     });
   });
 }
 
 const Model = {
-  /* 有云开发就尝试模型；具体能不能用由云函数决定 */
-  enabled() {
-    return ready();
-  },
+  /* 现在不依赖云开发，任何网络环境都可以试；失败由 judge() 自己吞掉 */
+  enabled() { return true; },
 
+  /* 判分：把家长 localStorage 里的 config 塞进 payload.config */
   async judge(payload) {
-    if (!ready()) return null;
+    const p = readParent();
+    if (p && (p.base || p.model || p.key)) {
+      payload = Object.assign({}, payload, {
+        config: {
+          base: (p.base || '').trim(),
+          model: (p.model || '').trim(),
+          key: (p.key || '').trim()
+        }
+      });
+    }
     try {
-      const d = await call({ action: 'judge', payload });
-      if (!d || !d.verdict) throw new Error('返回格式不对');
+      const d = await request('/api/judge', payload);
+      if (!d || !d.verdict) return null;
       return d;
     } catch (e) {
-      return null;
+      return null;  /* 失败时上层用本地规则 */
     }
   },
 
-  /* 家长端：查看当前配置（只回传掩码） */
+  /* 家长端：查看部署端默认配置（不含 Key） */
   async config() {
     try {
-      const d = await call({ action: 'config-get' }, 6000);
-      return d || null;
+      return await request('/api/model-config', null, 6000, 'GET');
     } catch (e) {
       return null;
     }
   },
 
-  /* 家长端：保存配置。key 留空表示不改动已有密钥 */
+  /* 家长端：保存配置。只写本机，不发服务器 */
   async save(cfg) {
-    const d = await call({ action: 'config-save', config: cfg }, 8000);
-    if (!d || !d.ok) throw new Error((d && d.error) || '保存失败');
+    const clean = {
+      base: (cfg.base || '').trim(),
+      model: (cfg.model || '').trim(),
+      key: (cfg.key || '').trim()
+    };
+    /* 全空表示清除家长配置 */
+    if (!clean.base && !clean.model && !clean.key) writeParent(null);
+    else writeParent(clean);
+    return { ok: true };
+  },
+
+  /* 家长端：测试连接。把待保存的 base/model/key 直接发给 Pages 端跑一次 ping */
+  async test(cfg) {
+    const d = await request('/api/model-test', {
+      base: (cfg.base || '').trim(),
+      model: (cfg.model || '').trim(),
+      key: (cfg.key || '').trim()
+    }, 15000);
+    if (!d || !d.ok) throw new Error((d && d.error) || '连接失败');
     return d;
   },
 
-  /* 家长端：用当前配置发一条测试，返回耗时与回复 */
-  async test(cfg) {
-    const d = await call({ action: 'test', config: cfg }, 15000);
-    if (!d || !d.ok) throw new Error((d && d.error) || '连接失败');
-    return d;
-  }
+  /* 给上层调试用：当前生效的家长配置 */
+  parent() { return readParent(); },
+  clearParent() { writeParent(null); }
 };
 
 module.exports = Model;

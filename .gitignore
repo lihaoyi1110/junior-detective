@@ -23,3 +23,6 @@ node_modules/
 .wrangler/
 .trae-html-share-packages/
 *.log
+
+# 构建产物：由 node tools/build-web.js 生成，部署时从 web/ 读取
+web/

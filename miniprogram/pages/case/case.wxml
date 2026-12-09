@@ -43,8 +43,9 @@
     </view>
     <view class="inputrow">
       <input value="{{draft}}" placeholder="用你自己的话说…" confirm-type="send"
+             adjust-position="{{true}}" cursor-spacing="120"
              disabled="{{busy}}" bindinput="onInput" bindconfirm="onConfirm" />
-      <view class="send {{busy ? 'off' : ''}}" bindtap="send">发送</view>
+      <view class="send {{busy ? 'off' : ''}}" hover-class="send-active" hover-stay-time="80" bindtap="send">发送</view>
     </view>
   </view>
 </block>

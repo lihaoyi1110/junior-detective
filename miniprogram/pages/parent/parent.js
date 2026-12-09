@@ -370,21 +370,39 @@ Page({
 
   /* ---------- 模型接入 ---------- */
   async loadModel() {
-    const cfg = await Model.config();
-    if (!cfg) {
-      this.setData({
-        'model.status': '云函数未连接',
-        'model.pill': '本地',
-        'model.note': '没有连上云端判分函数，当前按本地规则判断。部署 cloudfunctions/judge 后即可在此接入模型。'
-      });
-      return;
+    /* 先读家长本机存的覆盖配置，再拉部署端默认值 */
+    const parentCfg = Model.parent() || {};
+    const serverCfg = await Model.config();
+    const base = (parentCfg.base || '') || (serverCfg && serverCfg.base) || '';
+    const model = (parentCfg.model || '') || (serverCfg && serverCfg.model) || '';
+    const hasParent = !!parentCfg.key;
+    const hasServer = !!(serverCfg && serverCfg.configured);
+
+    let status, pill, note;
+    if (hasParent) {
+      status = '家长 Key · ' + (parentCfg.model || '模型');
+      pill = '已连接';
+      note = '当前用你自己填的 Key（只存在这台手机），可改成其他模型。';
+    } else if (hasServer) {
+      status = '部署端默认 · ' + (serverCfg.model || '模型');
+      pill = '已连接';
+      note = '当前用部署端预置的 Key，判分由云端完成。也可以在这里换成你自己的。';
+    } else if (serverCfg) {
+      status = '未配置外部模型';
+      pill = '本地';
+      note = '部署端没配默认 Key。可以在这里填你自己的（只存本机）。';
+    } else {
+      status = '未连接';
+      pill = '本地';
+      note = '没连上后端，判分暂时用本地规则。请检查网络，或在 mp 后台配置 request 合法域名。';
     }
+
     this.setData({
-      'model.status': cfg.configured ? ((cfg.model || '模型') + ' · Key ' + (cfg.key || '已配置')) : '未配置外部模型',
-      'model.pill': cfg.configured ? '已连接' : '本地',
-      'model.note': cfg.configured
-        ? '当前：' + (cfg.model || '模型') + ' · Key ' + (cfg.key || '已配置')
-        : '当前未配置外部模型，判分使用本地规则。'
+      'model.status': status,
+      'model.pill': pill,
+      'model.note': note,
+      'model.base': base,
+      'model.model': model
     });
   },
 
@@ -394,16 +412,27 @@ Page({
 
   async saveModel() {
     try {
-      const d = await Model.save({
+      /* 先跑一次测试，再存本机 */
+      if (this.data.model.key) {
+        wx.showLoading({ title: '正在测试…' });
+        try {
+          await Model.test({
+            base: this.data.model.base,
+            model: this.data.model.model,
+            key: this.data.model.key
+          });
+        } finally { wx.hideLoading(); }
+      }
+      await Model.save({
         base: this.data.model.base,
         model: this.data.model.model,
         key: this.data.model.key
       });
-      this.setData({ 'model.key': '', 'model.pill': '已连接' });
+      this.setData({ 'model.key': '' });
       this.loadModel();
-      wx.showToast({ title: '已保存', icon: 'success' });
-      if (d && d.error) wx.showToast({ title: d.error, icon: 'none' });
+      wx.showToast({ title: '已存本机', icon: 'success' });
     } catch (e) {
+      wx.hideLoading();
       wx.showModal({ title: '保存失败', content: e.message || '请检查网络后重试', showCancel: false });
     }
   },

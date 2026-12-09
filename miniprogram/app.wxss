@@ -503,3 +503,87 @@ button { font-family: var(--sans); }
 .c-radar { width: 100%; height: 600rpx; display: block; }
 .c-bars { width: 100%; height: 900rpx; display: block; }
 .c-line { width: 100%; height: 320rpx; display: block; }
+
+/* ==========================================================
+   v0.24 · 手感细化
+   - 按钮按压用弹性曲线（cubic-bezier 过冲一点点再回弹）
+   - 气泡左右入场：AI 从左、孩子从右，对话感更强
+   - stamp 盖章动画：从放大 2 倍压下来，带轻微过冲
+   - send 按钮 hover-class 反馈
+   所有动画只用 transform + opacity，全部走 GPU。
+   ========================================================== */
+
+/* 按钮：按压有"弹"感，不再是单调颜色变化 */
+.btn {
+  transition: transform .14s cubic-bezier(.2, .9, .3, 1.2),
+              opacity .15s ease,
+              box-shadow .15s ease;
+}
+button.btn.button-hover,
+.btn.button-hover {
+  transform: scale(.965) translateY(1rpx);
+  opacity: .88;
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+/* 链接按钮轻微反馈 */
+.linkbtn.button-hover { opacity: .55; }
+
+/* 提示 chips：按下时下沉 1rpx */
+.sugg button.button-hover {
+  transform: translateY(2rpx);
+  background: var(--paper-3);
+}
+
+/* 发送键：hover-class 控制，scale + 阴影收回 */
+.send {
+  transition: transform .12s cubic-bezier(.2, .9, .3, 1.2),
+              background .15s ease;
+}
+.send-active {
+  transform: scale(.93);
+  background: var(--green-2);
+}
+.send.off { opacity: .45; }
+
+/* 气泡入场：AI 从左滑入，孩子从右滑入 */
+@keyframes riseL {
+  from { opacity: 0; transform: translateX(-18rpx); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes riseR {
+  from { opacity: 0; transform: translateX(18rpx); }
+  to   { opacity: 1; transform: none; }
+}
+.msg.ai { animation: riseL .3s cubic-bezier(.2, .8, .3, 1) both; }
+.msg.kid { animation: riseR .26s cubic-bezier(.2, .8, .3, 1) both; }
+
+/* stamp 盖章：从 1.8 倍压下来 + 旋转归位，有过冲 */
+@keyframes stampIn {
+  0%   { opacity: 0; transform: scale(1.8) rotate(-22deg); }
+  60%  { opacity: 1; transform: scale(.94) rotate(-8deg); }
+  100% { opacity: .92; transform: scale(1) rotate(-10deg); }
+}
+.stamp {
+  animation: stampIn .5s cubic-bezier(.2, .9, .3, 1.25) both;
+  box-shadow: 0 0 0 6rpx rgba(166, 63, 43, .06);
+}
+
+/* 票根按压：下沉 + 阴影收回 */
+.ticketactive {
+  transform: translateY(2rpx) scale(.992);
+  box-shadow: 2rpx 2rpx 0 rgba(32, 32, 27, .05);
+}
+
+/* 角色卡按压 */
+.roleactive {
+  transform: scale(.975);
+  opacity: .9;
+}
+
+/* 我的/档案里的列表项 */
+.wactive {
+  background: var(--paper-2);
+  transform: translateX(4rpx);
+}
+
