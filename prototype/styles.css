@@ -2367,3 +2367,103 @@ html[data-theme="dark"] .stem-box{
 .casebar{padding-top:calc(12px + env(safe-area-inset-top))}
 .pmast{padding-top:calc(18px + env(safe-area-inset-top))}
 .pnav{top:env(safe-area-inset-top)}
+
+/* ==========================================================
+   v0.24 拍照识题
+   首页入口卡 + 全屏取题面板
+   ========================================================== */
+
+/* ---------- 首页入口 ---------- */
+.scan-card{
+  display:flex; align-items:center; width:100%; text-align:left;
+  background:var(--card, #FFFDF6); border:1px solid var(--line, rgba(32,32,27,.16));
+  border-left:4px solid var(--brass, #B98B3C);
+  padding:14px 14px; margin:0 0 18px; cursor:pointer;
+  transition:transform .16s cubic-bezier(.2,.9,.3,1.2), box-shadow .16s ease, border-color .16s ease;
+  box-shadow:4px 4px 0 rgba(32,32,27,.05);
+}
+.scan-card-ico{
+  flex:none; width:38px; height:38px; margin-right:12px;
+  display:flex; align-items:center; justify-content:center;
+  border:1px solid rgba(185,139,60,.45); color:var(--brass, #B98B3C);
+  font-size:18px; background:rgba(185,139,60,.07);
+}
+.scan-card-main{flex:1; min-width:0; display:block}
+.scan-card-main b{display:block; font-size:14.5px; letter-spacing:.02em; color:var(--green,#123A2E)}
+.scan-card-main span{display:block; font-size:12px; color:var(--muted,#8B836E); margin-top:3px; line-height:1.6}
+.scan-card-go{flex:none; margin-left:8px; font-size:12px; color:var(--brass,#B98B3C); white-space:nowrap}
+
+/* ---------- 取题面板 ---------- */
+.scanye{
+  position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center;
+  background:rgba(32,32,27,.45); backdrop-filter:blur(2px);
+  padding:16px; padding-top:calc(16px + env(safe-area-inset-top));
+  padding-bottom:calc(16px + env(safe-area-inset-bottom));
+  animation:scanFade .18s ease both;
+}
+@keyframes scanFade{from{opacity:0}to{opacity:1}}
+.scansheet{
+  width:100%; max-width:440px; max-height:100%; overflow:auto;
+  background:var(--paper, #F7F1E1); color:var(--ink, #20201B);
+  border:1px solid rgba(32,32,27,.28);
+  box-shadow:0 16px 40px rgba(32,32,27,.22);
+  animation:scanRise .26s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes scanRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.scan-head{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 14px; background:var(--green,#123A2E); color:#F3EAD3;
+}
+.scan-head .mono{font-size:11px; letter-spacing:.14em; opacity:.8}
+.scan-x{
+  background:transparent; border:none; color:#F3EAD3; font-size:20px;
+  line-height:1; padding:0 4px; cursor:pointer; opacity:.7;
+}
+.scan-x:hover{opacity:1}
+.scan-body{padding:16px 14px 18px}
+.scan-tip{font-size:13px; line-height:1.75; color:var(--ink-2,#4E4A3F); margin-bottom:12px}
+
+.scan-drop{
+  border:1px dashed rgba(32,32,27,.28); background:rgba(255,253,246,.6);
+  padding:26px 14px; text-align:center; cursor:pointer;
+  transition:background .16s ease, border-color .16s ease;
+}
+.scan-drop.over, .scan-drop:hover{border-color:var(--brass,#B98B3C); background:rgba(185,139,60,.08)}
+.scan-drop-ico{display:block; font-size:26px; color:var(--brass,#B98B3C); margin-bottom:6px}
+.scan-drop-t{display:block; font-size:13.5px; color:var(--green,#123A2E)}
+.scan-drop-s{display:block; font-size:11.5px; color:var(--muted,#8B836E); margin-top:4px}
+.scan-drop.touch{padding:18px 14px}
+
+.scan-acts{display:flex; gap:10px; margin-top:14px}
+.scan-acts.col{flex-direction:column}
+.scan-acts .btn{margin:0; flex:1; font-size:13.5px; padding:12px 10px}
+.scan-acts label.btn{cursor:pointer}
+
+.scan-prev{border:1px solid rgba(32,32,27,.2); background:#fff; padding:6px}
+.scan-prev img{display:block; width:100%; max-height:46vh; object-fit:contain}
+
+.scan-ta{
+  width:100%; font-family:inherit; font-size:13.5px; line-height:1.8;
+  padding:10px 12px; background:#FFFDF6; color:var(--ink,#20201B);
+  border:1px solid rgba(32,32,27,.2); resize:vertical;
+}
+.scan-ta:focus{outline:none; border-color:var(--brass,#B98B3C)}
+
+.scan-err{
+  margin:10px 0 0; padding:8px 10px; font-size:12.5px; line-height:1.7;
+  color:var(--brick,#A63F2B); background:rgba(166,63,43,.07);
+  border-left:3px solid var(--brick,#A63F2B);
+}
+.scan-foot{font-size:11.5px; line-height:1.8; color:var(--muted,#8B836E); margin:12px 0 0}
+.scan-wait{padding:28px 10px; text-align:center}
+.scan-wait p{font-size:13px; color:var(--ink-2,#4E4A3F); margin:10px 0 0}
+
+@media (max-width:520px){
+  .scanye{align-items:flex-end; padding:0}
+  .scansheet{
+    max-width:none; border-radius:0; border-left:none; border-right:none; border-bottom:none;
+    max-height:92vh;
+  }
+  .scan-card-main span{font-size:11.5px}
+}
+

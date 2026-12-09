@@ -1035,5 +1035,12 @@
     enterAnim();
   }
 
-  window.CaseView = {open, openStepReview};
+  /* 拍照生成的自拟案卷：不入存档，直接开新卷 */
+  function openDynamic(c){
+    if(!c || !c.steps || !c.steps.length) return;
+    stopVoice(true); closePad();
+    start(c);
+  }
+
+  window.CaseView = {open, openStepReview, openDynamic};
 })();

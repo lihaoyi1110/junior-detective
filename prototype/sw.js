@@ -30,6 +30,7 @@ const ASSETS = [
   'model.js',
   'account.js',
   'parent.js',
+  'scan.js',
   'case.js',
   'app.js',
   'charts.js',

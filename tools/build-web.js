@@ -13,7 +13,7 @@ const OUT = path.join(ROOT, 'web');
 
 const FILES = [
   'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg',
-  'fx.js', 'engine.js', 'model.js', 'account.js', 'parent.js', 'case.js', 'app.js', 'charts.js',
+  'fx.js', 'engine.js', 'model.js', 'account.js', 'parent.js', 'scan.js', 'case.js', 'app.js', 'charts.js',
   'data.js', 'data-1.js', 'data-2.js', 'data-3.js', 'data-4.js',
   'data-5.js', 'data-6.js', 'data-7.js', 'data-8.js',
   'sw.js'
@@ -36,6 +36,8 @@ fs.copyFileSync(path.join(ROOT, 'cloudflare', 'judge.js'), path.join(fnDir, 'jud
 fs.copyFileSync(path.join(ROOT, 'cloudflare', 'stt.js'), path.join(fnDir, 'stt.js'));
 fs.copyFileSync(path.join(ROOT, 'cloudflare', 'model-config.js'), path.join(fnDir, 'model-config.js'));
 fs.copyFileSync(path.join(ROOT, 'cloudflare', 'model-test.js'), path.join(fnDir, 'model-test.js'));
+fs.copyFileSync(path.join(ROOT, 'cloudflare', 'ocr.js'), path.join(fnDir, 'ocr.js'));
+fs.copyFileSync(path.join(ROOT, 'cloudflare', 'compose.js'), path.join(fnDir, 'compose.js'));
 
 /* Service Worker 的缓存名带上构建时间：每次部署自动换新缓存，避免旧文件残留 */
 const swPath = path.join(OUT, 'sw.js');

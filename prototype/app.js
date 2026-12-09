@@ -305,6 +305,12 @@
       + '<h1 class="title">案卷都在桌上，<br>挑一个开始。</h1>'
       + '<p class="lead">我是华生：不给答案，只问对下一个问题。挑一卷，从你看到的说起。</p>'
       + cont
+      + '<button class="scan-card" data-scan>'
+      +   '<span class="scan-card-ico">◫</span>'
+      +   '<span class="scan-card-main"><b>拍一道题，让华生陪你拆</b>'
+      +   '<span>拍作业本上的题 · 自动拆成几步，一步一步问你</span></span>'
+      +   '<span class="scan-card-go">拍照 →</span>'
+      + '</button>'
       + '<div class="filters'+(opened?'':' closed')+'">'
       + '<div class="filters-head"'+(filtering?'':' data-fopen role="button" tabindex="0"')+'>'
       + '<span class="mono">'+(filtering ? '筛选 · '+active : '筛选 · 年级 / 题型 / 难度')+'</span>'
@@ -693,6 +699,8 @@
     app.querySelectorAll('[data-case]').forEach(el=>{
       el.onclick = ()=>window.CaseView.open(el.getAttribute('data-case'));
     });
+    const scanBtn = app.querySelector('[data-scan]');
+    if(scanBtn) scanBtn.onclick = ()=>{ if(window.ScanView) window.ScanView.open(); };
     /* 错题本：直接重练卡住的那一步，不用整卷重来 */
     app.querySelectorAll('[data-review-step]').forEach(el=>{
       el.onclick = ()=>{
