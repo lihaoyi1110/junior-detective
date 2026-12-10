@@ -443,6 +443,7 @@
         const clean = (o.l.fails||0)===0 && !(o.l.hint||0);
         return '<div class="logrow"><div class="logtop">'
           + '<span class="date">'+md(o.s.ts)+'</span><b>'+o.c.title+'</b>'
+          + (o.c.source==='scan' ? '<span class="pill">自拟</span>' : '')
           + '<span class="pill '+(clean?'ok':'bad')+'">'+(clean?'独立通过':'用到提示')+'</span></div>'
           + '<div class="logmeta"><span class="mini">第 '+(o.i+1)+'/'+o.c.steps.length+' 步</span>'
           + '<span>'+(o.stp.tag||'这一步')+'</span>'
@@ -462,6 +463,7 @@
         const tag = bad.length ? (bad[0].mis || '使用过提示') : '—';
         return '<div class="logrow"><div class="logtop">'
           + '<span class="date">'+md(s.ts)+'</span><b>'+c.title+'</b>'
+          + (c.source==='scan' ? '<span class="pill">自拟</span>' : '')
           + '<span class="pill '+(pct>=80?'ok':(pct<60?'bad':''))+'">'+pct+'%</span></div>'
           + '<div class="logmeta"><span class="mini">'+c.type+'</span>'
           + '<span>独立 '+s.independent+'/'+s.total+' 步</span>'

@@ -253,7 +253,7 @@
   function home(){
     const solved = SOLVED();
     const resumes = resumeMap();
-    const list = CASES.filter(c => (S.ft==='全部' || c.type===S.ft)
+    const list = CASES.filter(c => c.source!=='scan' && (S.ft==='全部' || c.type===S.ft)
       && (!S.fl || c.level===S.fl)
       && (S.fg==='全部' || c.grade===S.fg));
     const types = ['全部'].concat(TYPES);
@@ -305,12 +305,6 @@
       + '<h1 class="title">案卷都在桌上，<br>挑一个开始。</h1>'
       + '<p class="lead">我是华生：不给答案，只问对下一个问题。挑一卷，从你看到的说起。</p>'
       + cont
-      + '<button class="scan-card" data-scan>'
-      +   '<span class="scan-card-ico">◫</span>'
-      +   '<span class="scan-card-main"><b>拍一道题，让华生陪你拆</b>'
-      +   '<span>拍作业本上的题 · 自动拆成几步，一步一步问你</span></span>'
-      +   '<span class="scan-card-go">拍照 →</span>'
-      + '</button>'
       + '<div class="filters'+(opened?'':' closed')+'">'
       + '<div class="filters-head"'+(filtering?'':' data-fopen role="button" tabindex="0"')+'>'
       + '<span class="mono">'+(filtering ? '筛选 · '+active : '筛选 · 年级 / 题型 / 难度')+'</span>'
@@ -328,6 +322,7 @@
           : '')
       + '</div>'
       + (tickets || '<div class="empty"><b>这个抽屉是空的</b>换个年级、题型或难度看看。</div>')
+      + '<button class="scan-link" data-scan>＋ 找不到要练的题？拍一道自己的题</button>'
       + '<p class="footnote">三～六年级 · L1 入门 / L2 进阶 / L3 挑战 · 每卷 5–6 问</p>'
       + '</div>'
       + tabbar('home');
@@ -424,6 +419,17 @@
     const mode = (window.Theme && Theme.mode()) || 'auto';
     const fxOn = !window.Fx || Fx.enabled();
 
+    const mine = (window.CASES||[]).filter(c=>c.source==='scan').slice().reverse();
+    const mineRows = mine.map(c=>{
+      const last = all.filter(x=>x.caseId===c.id).sort((a,b)=>b.ts-a.ts)[0];
+      const prog = last ? ('答过 '+last.total+' 问') : '还没开始';
+      return '<div class="minerow" data-case="'+c.id+'">'
+        + '<span class="minerow-main"><b>'+esc(c.title)+'</b>'
+        + '<span>'+esc(c.type)+' · '+esc(c.grade)+' · '+prog+'</span></span>'
+        + '<button class="minerow-x" data-drop-case="'+c.id+'" aria-label="删除这道题">×</button>'
+        + '</div>';
+    }).join('');
+
     const head = isParent
       ? '<div class="pmast"><div class="row"><div><h1>账号与数据</h1>'
         + '<div class="date">家长端 · 本机账号 · 不被同步</div></div>'
@@ -444,6 +450,14 @@
       + '<div class="namerow"><input id="acc-name" maxlength="12" value="'+esc(Account.name())+'" placeholder="给孩子取个代号">'
       + '<button class="btn sm" data-rename>保存</button></div>'
       + '<p class="pnote">报告抬头用的是这个昵称，不必填真名。</p></div>'
+
+      + '<div class="card"><div class="card-h"><h3>我的题目</h3><span class="hint">自己拍的 · '
+      + mine.length + ' 道</span></div>'
+      + (mine.length
+          ? '<div class="minelist">' + mineRows + '</div>'
+          : '<p class="pnote">还没有自己拍过的题。作业本上的题拍一张，华生会拆成几步问你。</p>')
+      + '<button class="btn ghost" data-scan>拍一道题，拆成几步 →</button>'
+      + '<p class="pnote">照片只用来认字，识别完即丢弃、不保存；拆出来的题存在这台设备，点开可以重练，右侧 × 删除。</p></div>'
 
       + '<div class="card"><div class="card-h"><h3>这台设备上的孩子</h3><span class="hint">'
       + Account.kids().length+' 位</span></div>'
@@ -623,10 +637,26 @@
       UI.toast(on ? '已开启音效与震动' : '已关闭音效与震动');
     };
 
+    /* 拍照识题：入口在首页底部与「我的 → 我的题目」 */
+    app.querySelectorAll('[data-scan]').forEach(b=>{
+      b.onclick = ()=>{ if(window.ScanView) window.ScanView.open(); };
+    });
+    app.querySelectorAll('[data-case]').forEach(el=>{
+      el.onclick = ()=>window.CaseView.open(el.getAttribute('data-case'));
+    });
+    app.querySelectorAll('[data-drop-case]').forEach(b=>{
+      b.onclick = e=>{
+        e.stopPropagation();
+        const id = b.getAttribute('data-drop-case');
+        if(!window.confirm('删掉这道题？已产生的练习记录会保留。')) return;
+        if(window.ScanView && ScanView.remove) ScanView.remove(id);
+        render();
+      };
+    });
+
     /* 档案备份：导出整个设备，导入时按时间合并 */
     const exp = app.querySelector('[data-export]');
-    if(exp) exp.onclick = ()=>{
-      const obj = archive();
+    if(exp) exp.onclick = ()=>{      const obj = archive();
       const d = new Date();
       const name = '少年侦探社-档案-' + d.getFullYear()
         + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0') + '.json';
@@ -699,8 +729,6 @@
     app.querySelectorAll('[data-case]').forEach(el=>{
       el.onclick = ()=>window.CaseView.open(el.getAttribute('data-case'));
     });
-    const scanBtn = app.querySelector('[data-scan]');
-    if(scanBtn) scanBtn.onclick = ()=>{ if(window.ScanView) window.ScanView.open(); };
     /* 错题本：直接重练卡住的那一步，不用整卷重来 */
     app.querySelectorAll('[data-review-step]').forEach(el=>{
       el.onclick = ()=>{

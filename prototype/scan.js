@@ -32,6 +32,17 @@
     /* 最多留 30 份，避免 localStorage 撑爆 */
     localStorage.setItem(LS, JSON.stringify(arr.slice(-30)));
   }
+
+  /* 删除一道自拟题：内存和本机存储一起清掉，已产生的练习记录不动 */
+  function remove(id){
+    const i = (window.CASES || []).findIndex(c => c && c.id === id);
+    if (i >= 0) window.CASES.splice(i, 1);
+    let arr = [];
+    try { arr = JSON.parse(localStorage.getItem(LS) || '[]'); } catch(e) { arr = []; }
+    if (Array.isArray(arr)){
+      localStorage.setItem(LS, JSON.stringify(arr.filter(c => c && c.id !== id)));
+    }
+  }
   loadSaved();
 
   function isDesktop(){
@@ -146,17 +157,21 @@
     }
 
     if (state.text != null){
-      /* 第二步：认完字，允许改，再拆解 */
-      body.innerHTML = '<div class="scan-tip">认出来的题是这样，有错字可以直接改：</div>'
-        + '<textarea class="scan-ta" rows="5">' + esc(state.text) + '</textarea>'
+      /* 第二步：认完字（或直接手打），允许改，再拆解 */
+      body.innerHTML = '<div class="scan-tip">'
+        + (state.manual ? '把题目文字贴进来，数字和单位别漏：' : '认出来的题是这样，有错字可以直接改：')
+        + '</div>'
+        + '<textarea class="scan-ta" rows="5" placeholder="例如：鸡和兔一共20个头，60只脚，各几只？">'
+        + esc(state.text) + '</textarea>'
         + (state.err ? '<div class="scan-err">' + esc(state.err) + '</div>' : '')
         + '<div class="scan-acts">'
-        + '<button class="btn ghost" data-back>换一张</button>'
+        + (state.manual ? '' : '<button class="btn ghost" data-back>换一张</button>')
         + '<button class="btn" data-compose>让华生拆成几步 →</button>'
         + '</div>';
       const ta = body.querySelector('.scan-ta');
       ta.oninput = () => { state.text = ta.value; };
-      body.querySelector('[data-back]').onclick = () => { state = { }; paint(); };
+      const back = body.querySelector('[data-back]');
+      if (back) back.onclick = () => { state = {}; paint(); };
       body.querySelector('[data-compose]').onclick = compose;
       return;
     }
@@ -188,8 +203,9 @@
       + (desktop ? '' : '<label class="btn" data-cam>打开相机<input type="file" accept="image/*" capture="environment" hidden></label>')
       + '<label class="btn ghost" data-alb>' + (desktop ? '选择图片文件' : '从相册选') + '<input type="file" accept="image/*" hidden></label>'
       + '</div>'
-      + '<p class="scan-foot">照片只用来认字，不会保存到服务器。'
-      + (desktop ? '' : '如果相机打不开，检查一下浏览器的相机权限，或改用相册。') + '</p>';
+      + '<p class="scan-foot">照片只用来认字，识别完即丢弃，不保存。'
+      + (desktop ? '' : '如果相机打不开，检查一下浏览器的相机权限，或改用相册。') + '</p>'
+      + '<button class="linkbtn" data-manual>没有照片？直接输入题目文字 →</button>';
 
     const firstInput = body.querySelector('[data-cam] input') || body.querySelector('[data-alb] input');
     const bindPick = input => { if (input) input.onchange = e => pickFile(e.target.files[0]); };
@@ -208,6 +224,10 @@
         if (f) pickFile(f);
       };
     }
+
+    /* 兜底：摄像头/相册都不可用，或题目本来就在电脑上，直接手打 */
+    const manual = body.querySelector('[data-manual]');
+    if (manual) manual.onclick = () => { state = { text: '', manual: true }; paint(); };
   }
 
   async function pickFile(file){
@@ -239,9 +259,15 @@
   }
 
   async function compose(){
-    if (!state || !state.text || !state.text.trim()) return;
+    if (!state || state.text == null) return;
+    if (!String(state.text).trim()){
+      state.err = '先把题目文字写上，再让华生拆';
+      paint();
+      return;
+    }
     const text = state.text.trim();
     const img = state.dataUrl;
+    const manual = !!state.manual;
     state = { busy: '正在拆成一步一步…' };
     paint();
     try{
@@ -249,16 +275,17 @@
       const c = {
         id: 'x' + Date.now(),
         no: '自拟 ' + (new Date().getMonth() + 1) + '/' + new Date().getDate(),
+        source: 'scan',
         level: d.level || 2,
         type: d.type || '综合',
         grade: d.grade || '四年级',
         minutes: d.minutes || 6,
-        title: d.title || '拍照题',
+        title: d.title || '自拟题',
         concept: d.concept || '',
         stem: text,
         /* 第一个 tag 会出现在开场白「关键线索是__」，必须是有意义的考点 */
         tags: (d.tags && d.tags.length) ? d.tags : [d.type || '综合'],
-        independentSay: ['这题是他自己拍的，从头推完了一遍。', '可以再问他：换个条件会不会变。'],
+        independentSay: ['这题是他自己出的，从头推完了一遍。', '可以再问他：换个条件会不会变。'],
         steps: (d.steps || []).map(s => ({
           q: s.q,
           dim: s.dim,
@@ -277,7 +304,7 @@
       if (!c.steps.length) throw new Error('没拆出步骤，换张更清楚的照片试试');
       state = { preview: c };
     }catch(e){
-      state = { dataUrl: img, text: text, err: e.message || '拆解失败' };
+      state = { dataUrl: img, text: text, manual: manual, err: e.message || '拆解失败' };
     }
     paint();
   }
@@ -294,5 +321,5 @@
     paint();
   }
 
-  window.ScanView = { open };
+  window.ScanView = { open, remove };
 })();
